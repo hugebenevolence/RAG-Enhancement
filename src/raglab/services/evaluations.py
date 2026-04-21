@@ -15,3 +15,25 @@ def get_evaluation(session: Session, evaluation_id: int) -> EvaluationRecord:
     if record is None:
         raise EvaluationNotFoundError(f"Evaluation {evaluation_id} was not found")
     return record
+
+
+def create_evaluation_record(
+    session: Session,
+    *,
+    strategy: str,
+    dataset_name: str,
+    sample_size: int | None,
+    metrics: dict,
+    artifact_paths: dict,
+) -> EvaluationRecord:
+    record = EvaluationRecord(
+        strategy=strategy,
+        dataset_name=dataset_name,
+        sample_size=sample_size,
+        metrics=metrics,
+        artifact_paths=artifact_paths,
+    )
+    session.add(record)
+    session.commit()
+    session.refresh(record)
+    return record
