@@ -20,6 +20,18 @@ class ChunkProfile(StrEnum):
     SEMANTIC = "semantic"
 
 
+class JobKind(StrEnum):
+    INDEX = "index"
+    EVALUATE = "evaluate"
+
+
+class JobStatus(StrEnum):
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
 @dataclass(slots=True)
 class RetrievedContext:
     content: str

@@ -1,8 +1,11 @@
-from fastapi import FastAPI
+from pathlib import Path
+import sys
 
-app = FastAPI(title="RAG Lab API", version="0.1.0")
+ROOT_DIR = Path(__file__).resolve().parents[2]
+SRC_DIR = ROOT_DIR / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
+from raglab.api import create_app
 
-@app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+app = create_app()
