@@ -45,3 +45,21 @@ class VectorDB:
 
     def similarity_search(self, query: str, k: int = 3) -> list[Document]:
         return self.db.similarity_search(query, k=k)
+
+    def similarity_search_with_score(self, query: str, k: int = 3) -> list[tuple[Document, float]]:
+        return self.db.similarity_search_with_score(query, k=k)
+
+    def max_marginal_relevance_search(
+        self,
+        query: str,
+        *,
+        k: int = 3,
+        fetch_k: int = 10,
+        lambda_mult: float = 0.5,
+    ) -> list[Document]:
+        return self.db.max_marginal_relevance_search(
+            query,
+            k=k,
+            fetch_k=fetch_k,
+            lambda_mult=lambda_mult,
+        )

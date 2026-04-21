@@ -47,3 +47,12 @@ class StrategyDescriptor:
     chunk_profile: ChunkProfile
     title: str
     description: str
+
+
+@dataclass(slots=True)
+class StrategyResult:
+    question: str
+    strategy_id: StrategyId
+    answer: str
+    contexts: list[str]
+    debug: dict[str, Any] = field(default_factory=dict)
