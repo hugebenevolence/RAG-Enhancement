@@ -31,7 +31,7 @@ def build_index(
     settings: AppSettings | None = None,
     source_dir: str | Path | None = None,
     force_rebuild: bool = False,
-) -> dict[str, str | int]:
+) -> dict[str, object]:
     active_settings = settings or get_settings()
     profile = get_corpus_profile(profile_id)
     ensure_runtime_layout(active_settings)

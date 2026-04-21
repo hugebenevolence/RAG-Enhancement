@@ -211,6 +211,25 @@ The Next.js interface exposes four views:
 
 The left rail shows strategy selection and dataset readiness, the center panel runs query and compare actions, and the right inspector shows contexts, debug payload summaries, job detail, or evaluation metrics depending on the current mode.
 
+## Checks and tests
+
+Python checks:
+
+```bash
+npm run py:lint
+npm run py:typecheck
+npm run py:test
+```
+
+Web checks:
+
+```bash
+npm run web:lint
+npm run web:typecheck
+npm run web:test
+npm run web:e2e
+```
+
 ## Notes
 
 - `cross_encoder` downloads a reranker model and is heavier than the other strategies

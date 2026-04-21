@@ -7,18 +7,17 @@ import numpy as np
 from langchain_core.callbacks import CallbackManagerForRetrieverRun
 from langchain_core.documents import Document as LangchainDocument
 from langchain_core.retrievers import BaseRetriever
-from pydantic import Field
+from pydantic import ConfigDict, Field
 from rank_bm25 import BM25Okapi
 from underthesea import word_tokenize
 
 
 class BM25Retriever(BaseRetriever):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
     documents: list[Any] = Field(description="List of documents")
     bm25: Any = Field(description="BM25 index")
     k: int = Field(default=5, description="Number of documents to retrieve")
-
-    class Config:
-        arbitrary_types_allowed = True
 
     @classmethod
     def from_documents(cls, documents: list[Any], k: int = 5) -> "BM25Retriever":

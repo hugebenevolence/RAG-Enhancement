@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 from raglab.domain import ChunkProfile, JobStatus, StrategyId
 from raglab.evaluation import run_evaluation
@@ -46,7 +47,8 @@ def run_index_job(job_record_id: int) -> None:
             )
 
         load_strategy_resources.cache_clear()
-        artifact_root = str(Path(built_manifests[-1]["documents_path"]).parent)
+        documents_path = cast(str, built_manifests[-1]["documents_path"])
+        artifact_root = str(Path(documents_path).parent)
         update_job_record(
             session,
             record.id,

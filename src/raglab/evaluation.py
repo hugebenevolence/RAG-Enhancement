@@ -19,7 +19,6 @@ from ragas.run_config import RunConfig
 from raglab.domain import StrategyId
 from raglab.settings import AppSettings, get_settings
 from raglab.strategies import create_strategy
-from raglab.strategies.base import StrategyResources
 from raglab.services.query import load_strategy_resources
 
 matplotlib.use("Agg")

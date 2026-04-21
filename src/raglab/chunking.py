@@ -6,6 +6,7 @@ import numpy as np
 from langchain_core.documents import Document
 from langchain_openai import OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from pydantic import SecretStr
 from tqdm import tqdm
 from underthesea import sent_tokenize
 
@@ -42,7 +43,7 @@ class SemanticChunker:
         active_settings = settings or get_settings()
         embeddings = OpenAIEmbeddings(
             model=active_settings.openai_embedding_model,
-            api_key=active_settings.openai_api_key,
+            api_key=SecretStr(active_settings.openai_api_key),
         )
         return cls(
             embeddings=embeddings,
