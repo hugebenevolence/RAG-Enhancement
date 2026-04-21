@@ -19,7 +19,7 @@ from raglab.exceptions import EvaluationNotFoundError, IndexNotBuiltError, JobNo
 from raglab.persistence.db import get_db_session
 from raglab.services.datasets import get_dataset_status
 from raglab.services.evaluations import get_evaluation, list_evaluations
-from raglab.services.jobs import create_job_record, get_job_record
+from raglab.services.jobs import enqueue_evaluation_job, enqueue_index_job, get_job_record
 from raglab.services.query import compare_strategies, query_strategy
 from raglab.services.strategies import list_strategy_descriptors
 
@@ -95,14 +95,7 @@ def compare_endpoint(payload: CompareRequest) -> CompareResponse:
 
 @router.post("/jobs/index", response_model=JobSchema)
 def create_index_job(payload: JobCreateRequest, session: Session = Depends(get_db_session)) -> JobSchema:
-    record = create_job_record(
-        session,
-        JobKind.INDEX,
-        {
-            "profile": payload.profile,
-            "force": payload.force,
-        },
-    )
+    record = enqueue_index_job(session, {"profile": payload.profile, "force": payload.force})
     return JobSchema(
         id=record.id,
         kind=JobKind(record.kind),
@@ -118,13 +111,9 @@ def create_index_job(payload: JobCreateRequest, session: Session = Depends(get_d
 
 @router.post("/jobs/evaluate", response_model=JobSchema)
 def create_evaluate_job(payload: JobCreateRequest, session: Session = Depends(get_db_session)) -> JobSchema:
-    record = create_job_record(
+    record = enqueue_evaluation_job(
         session,
-        JobKind.EVALUATE,
-        {
-            "strategy": payload.strategy,
-            "sample_size": payload.sample_size,
-        },
+        {"strategy": payload.strategy, "sample_size": payload.sample_size},
     )
     return JobSchema(
         id=record.id,
