@@ -6,6 +6,11 @@
     "web:build": "npm --prefix apps/web run build",
     "web:lint": "npm --prefix apps/web run lint",
     "api:dev": "uvicorn main:app --app-dir apps/api --reload --host 0.0.0.0 --port 8000",
-    "worker:dev": "python apps/worker/main.py"
+    "worker:dev": "python apps/worker/main.py",
+    "rag:data": "python -m raglab.cli data bootstrap",
+    "rag:index": "python -m raglab.cli index build all",
+    "rag:evaluate": "python -m raglab.cli evaluate hybrid_rrf",
+    "compose:up": "docker compose up --build",
+    "compose:down": "docker compose down"
   }
 }

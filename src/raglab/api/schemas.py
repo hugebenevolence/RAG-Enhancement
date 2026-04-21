@@ -64,9 +64,12 @@ class JobSchema(BaseModel):
     params: dict[str, Any]
     progress: dict[str, Any]
     artifact_path: str | None
+    artifact_url: str | None = None
     error: str | None
     started_at: datetime
     finished_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
 
 
 class EvaluationSchema(BaseModel):
@@ -76,4 +79,5 @@ class EvaluationSchema(BaseModel):
     sample_size: int | None
     metrics: dict[str, Any]
     artifact_paths: dict[str, Any]
+    artifact_urls: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime

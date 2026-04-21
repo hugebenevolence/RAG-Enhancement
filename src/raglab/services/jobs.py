@@ -21,6 +21,10 @@ def create_job_record(session: Session, kind: JobKind, params: dict) -> JobRecor
     return record
 
 
+def list_job_records(session: Session, limit: int = 50) -> list[JobRecord]:
+    return session.query(JobRecord).order_by(JobRecord.created_at.desc()).limit(limit).all()
+
+
 def update_job_record(
     session: Session,
     job_id: int,

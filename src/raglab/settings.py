@@ -21,6 +21,7 @@ class AppSettings(BaseSettings):
     reranker_model: str = "Qwen/Qwen3-Reranker-0.6B"
     redis_url: str = "redis://redis:6379/0"
     database_url: str = "sqlite:///./data/raglab.db"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     data_root: Path = Field(default_factory=lambda: Path("./data"))
     artifact_root: Path = Field(default_factory=lambda: Path("./artifacts"))
     batch_size: int = 32
@@ -63,6 +64,10 @@ class AppSettings(BaseSettings):
     @property
     def logs_dir(self) -> Path:
         return self.artifact_root / "logs"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
 
 @lru_cache(maxsize=1)

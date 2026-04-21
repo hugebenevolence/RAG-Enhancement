@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -17,13 +19,57 @@ from raglab.api.schemas import (
 from raglab.domain import JobKind, JobStatus
 from raglab.exceptions import EvaluationNotFoundError, IndexNotBuiltError, JobNotFoundError
 from raglab.persistence.db import get_db_session
+from raglab.persistence.models import JobRecord
+from raglab.settings import get_settings
 from raglab.services.datasets import get_dataset_status
 from raglab.services.evaluations import get_evaluation, list_evaluations
-from raglab.services.jobs import enqueue_evaluation_job, enqueue_index_job, get_job_record
+from raglab.services.jobs import enqueue_evaluation_job, enqueue_index_job, get_job_record, list_job_records
 from raglab.services.query import compare_strategies, query_strategy
 from raglab.services.strategies import list_strategy_descriptors
 
 router = APIRouter(prefix="/api/v1")
+
+
+def _artifact_url(path: str | None) -> str | None:
+    if not path:
+        return None
+
+    settings = get_settings()
+    artifact_root = settings.artifact_root.resolve()
+    artifact_path = Path(path).resolve()
+    try:
+        relative_path = artifact_path.relative_to(artifact_root)
+    except ValueError:
+        return None
+
+    suffix = relative_path.as_posix()
+    return f"/artifacts/{suffix}" if suffix else "/artifacts"
+
+
+def _artifact_urls(paths: dict[str, str]) -> dict[str, str]:
+    payload: dict[str, str] = {}
+    for key, value in paths.items():
+        url = _artifact_url(value)
+        if url:
+            payload[key] = url
+    return payload
+
+
+def _serialize_job(record: JobRecord) -> JobSchema:
+    return JobSchema(
+        id=record.id,
+        kind=JobKind(record.kind),
+        status=JobStatus(record.status),
+        params=record.params,
+        progress=record.progress,
+        artifact_path=record.artifact_path,
+        artifact_url=_artifact_url(record.artifact_path),
+        error=record.error,
+        started_at=record.started_at,
+        finished_at=record.finished_at,
+        created_at=record.created_at,
+        updated_at=record.updated_at,
+    )
 
 
 @router.get("/strategies", response_model=list[StrategySchema])
@@ -96,17 +142,7 @@ def compare_endpoint(payload: CompareRequest) -> CompareResponse:
 @router.post("/jobs/index", response_model=JobSchema)
 def create_index_job(payload: JobCreateRequest, session: Session = Depends(get_db_session)) -> JobSchema:
     record = enqueue_index_job(session, {"profile": payload.profile, "force": payload.force})
-    return JobSchema(
-        id=record.id,
-        kind=JobKind(record.kind),
-        status=JobStatus(record.status),
-        params=record.params,
-        progress=record.progress,
-        artifact_path=record.artifact_path,
-        error=record.error,
-        started_at=record.started_at,
-        finished_at=record.finished_at,
-    )
+    return _serialize_job(record)
 
 
 @router.post("/jobs/evaluate", response_model=JobSchema)
@@ -115,17 +151,12 @@ def create_evaluate_job(payload: JobCreateRequest, session: Session = Depends(ge
         session,
         {"strategy": payload.strategy, "sample_size": payload.sample_size},
     )
-    return JobSchema(
-        id=record.id,
-        kind=JobKind(record.kind),
-        status=JobStatus(record.status),
-        params=record.params,
-        progress=record.progress,
-        artifact_path=record.artifact_path,
-        error=record.error,
-        started_at=record.started_at,
-        finished_at=record.finished_at,
-    )
+    return _serialize_job(record)
+
+
+@router.get("/jobs", response_model=list[JobSchema])
+def list_jobs(session: Session = Depends(get_db_session)) -> list[JobSchema]:
+    return [_serialize_job(record) for record in list_job_records(session)]
 
 
 @router.get("/jobs/{job_id}", response_model=JobSchema)
@@ -135,17 +166,7 @@ def get_job(job_id: int, session: Session = Depends(get_db_session)) -> JobSchem
     except JobNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-    return JobSchema(
-        id=record.id,
-        kind=JobKind(record.kind),
-        status=JobStatus(record.status),
-        params=record.params,
-        progress=record.progress,
-        artifact_path=record.artifact_path,
-        error=record.error,
-        started_at=record.started_at,
-        finished_at=record.finished_at,
-    )
+    return _serialize_job(record)
 
 
 @router.get("/evaluations", response_model=list[EvaluationSchema])
@@ -158,6 +179,7 @@ def evaluations(session: Session = Depends(get_db_session)) -> list[EvaluationSc
             sample_size=record.sample_size,
             metrics=record.metrics,
             artifact_paths=record.artifact_paths,
+            artifact_urls=_artifact_urls(record.artifact_paths),
             created_at=record.created_at,
         )
         for record in list_evaluations(session)
@@ -178,5 +200,6 @@ def evaluation_detail(evaluation_id: int, session: Session = Depends(get_db_sess
         sample_size=record.sample_size,
         metrics=record.metrics,
         artifact_paths=record.artifact_paths,
+        artifact_urls=_artifact_urls(record.artifact_paths),
         created_at=record.created_at,
     )

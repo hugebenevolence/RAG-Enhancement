@@ -26,6 +26,23 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Rebuild and overwrite any existing profile artifacts",
     )
+
+    evaluate_parser = subparsers.add_parser("evaluate", help="Run an evaluation for a strategy")
+    evaluate_parser.add_argument(
+        "strategy",
+        choices=["bm25", "hybrid", "hybrid_rrf", "hyde", "cross_encoder", "mmr", "semantic"],
+        help="The strategy to evaluate",
+    )
+    evaluate_parser.add_argument(
+        "--sample-size",
+        type=int,
+        default=None,
+        help="Optional sample size cap for the evaluation set",
+    )
+
+    jobs_parser = subparsers.add_parser("jobs", help="Run local background jobs")
+    jobs_subparsers = jobs_parser.add_subparsers(dest="jobs_command")
+    jobs_subparsers.add_parser("worker", help="Start the Redis worker")
     return parser
 
 
@@ -58,6 +75,29 @@ def main() -> None:
             manifest = build_index(profile, force_rebuild=args.force)
             print(f"Built {profile}")
             print(manifest)
+        return
+
+    if args.command == "evaluate":
+        from raglab.domain import StrategyId
+        from raglab.evaluation import run_evaluation
+
+        result = run_evaluation(StrategyId(args.strategy), sample_size=args.sample_size)
+        print("Evaluation completed")
+        for key, value in result.items():
+            print(f"{key}: {value}")
+        return
+
+    if args.command == "jobs" and args.jobs_command == "worker":
+        from rq import Worker
+
+        from raglab.persistence.db import init_db
+        from raglab.queueing import get_queue, get_redis_connection
+
+        init_db()
+        queue = get_queue()
+        connection = get_redis_connection()
+        worker = Worker([queue], connection=connection)
+        worker.work()
         return
 
     parser.print_help()
